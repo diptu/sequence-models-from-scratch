@@ -1,0 +1,312 @@
+
+version: '3'
+
+vars:
+  PROJECT_NAME: sequence-models-from-scratch
+  PACKAGE_NAME: sequence_models
+  PYTHON_VERSION: '3.11'
+  COVERAGE_MIN: '80'
+
+tasks:
+
+  # ============================================================
+  # PROJECT INITIALIZATION
+  # ============================================================
+
+  default:
+    desc: Display available project tasks
+    cmds:
+      - task --list
+
+
+  scaffold:
+    desc: Create the complete project directory structure
+    cmds:
+      - mkdir -p
+          configs/models
+          configs/experiments
+          configs/datasets
+          data/raw
+          data/interim
+          data/processed
+          src/sequence_models/core/layers
+          src/sequence_models/core/activations
+          src/sequence_models/core/losses
+          src/sequence_models/core/optimizers
+          src/sequence_models/core/initializers
+          src/sequence_models/models/recurrent/rnn
+          src/sequence_models/models/recurrent/lstm
+          src/sequence_models/models/recurrent/gru
+          src/sequence_models/models/seq2seq/encoder_decoder
+          src/sequence_models/models/seq2seq/attention
+          src/sequence_models/models/attention/additive
+          src/sequence_models/models/attention/multiplicative
+          src/sequence_models/models/attention/self_attention
+          src/sequence_models/models/transformer/encoder
+          src/sequence_models/models/transformer/decoder
+          src/sequence_models/models/transformer/positional_encoding
+          src/sequence_models/models/forecasting/autoregressive
+          src/sequence_models/models/forecasting/long_sequence
+          src/sequence_models/models/forecasting/probabilistic
+          src/sequence_models/backends/numpy/models
+          src/sequence_models/backends/numpy/layers
+          src/sequence_models/backends/numpy/training
+          src/sequence_models/backends/pytorch/models
+          src/sequence_models/backends/pytorch/layers
+          src/sequence_models/backends/pytorch/training
+          src/sequence_models/backends/tensorflow/models
+          src/sequence_models/backends/tensorflow/layers
+          src/sequence_models/backends/tensorflow/training
+          src/sequence_models/training/trainers
+          src/sequence_models/training/callbacks
+          src/sequence_models/training/schedulers
+          src/sequence_models/evaluation/metrics
+          src/sequence_models/evaluation/benchmarks
+          src/sequence_models/evaluation/visualization
+          src/sequence_models/datasets/loaders
+          src/sequence_models/datasets/preprocessing
+          src/sequence_models/datasets/synthetic
+          src/sequence_models/utils
+          papers/01_recurrent_networks
+          papers/02_seq2seq
+          papers/03_attention
+          papers/04_transformers
+          papers/05_time_series_forecasting
+          experiments/recurrent
+          experiments/seq2seq
+          experiments/attention
+          experiments/transformer
+          experiments/forecasting
+          examples/classification
+          examples/regression
+          examples/sequence_prediction
+          examples/language_modeling
+          examples/machine_translation
+          examples/time_series_forecasting
+          notebooks/01_fundamentals
+          notebooks/02_recurrent_networks
+          notebooks/03_attention
+          notebooks/04_transformers
+          notebooks/05_forecasting
+          tests/unit
+          tests/integration
+          tests/numerical
+          tests/benchmarks
+          docs/architectures
+          docs/mathematics
+          docs/tutorials
+          docs/papers
+          docs/implementation_guides
+          decisions/ADR
+          outputs/figures
+          outputs/checkpoints
+          outputs/logs
+          outputs/reports
+          scripts
+          .github/workflows
+      - find src/sequence_models -type d -exec touch '{}/__init__.py' \;
+      - find configs data papers experiments examples notebooks tests docs decisions outputs -type d -exec touch '{}/.gitkeep' \;
+      - echo "Project structure created successfully."
+
+
+  init:
+    desc: Initialize the repository structure
+    cmds:
+      - task: scaffold
+      - task: git:init
+      - task: files:init
+
+  files:init:
+    desc: Create root-level starter files without overwriting existing files
+    cmds:
+      - |
+        set -eu
+
+        for file in \
+          README.md \
+          LICENSE \
+          .gitignore \
+          .python-version \
+          .pre-commit-config.yaml
+        do
+          if [ ! -f "$$file" ]; then
+            touch "$$file"
+            echo "Created: $$file"
+          fi
+        done
+
+  git:init:
+    desc: Initialize Git if it is not already initialized
+    cmds:
+      - |
+        if [ ! -d .git ]; then
+          git init
+          echo "Git repository initialized."
+        else
+          echo "Git repository already exists."
+        fi
+
+  # ============================================================
+  # ENVIRONMENT AND DEPENDENCIES
+  # ============================================================
+
+  install:
+    desc: Install project dependencies using uv
+    cmds:
+      - uv sync --all-groups
+
+  install:dev:
+    desc: Install development dependencies
+    cmds:
+      - uv sync --all-groups
+      - uv run pre-commit install
+
+  lock:
+    desc: Update and verify the dependency lockfile
+    cmds:
+      - uv lock --check
+
+  update:
+    desc: Update dependencies within configured version constraints
+    cmds:
+      - uv lock --upgrade
+      - uv sync --all-groups
+
+  # ============================================================
+  # CODE QUALITY
+  # ============================================================
+
+  format:
+    desc: Format Python code using Ruff
+    cmds:
+      - uv run ruff format .
+
+  format:check:
+    desc: Check Python formatting without modifying files
+    cmds:
+      - uv run ruff format --check .
+
+  lint:
+    desc: Run Ruff lint checks
+    cmds:
+      - uv run ruff check .
+
+  lint:fix:
+    desc: Automatically fix supported lint issues
+    cmds:
+      - uv run ruff check --fix .
+
+  typecheck:
+    desc: Run static type checking
+    cmds:
+      - uv run mypy src/sequence_models
+
+  pre-commit:
+    desc: Run all configured pre-commit hooks
+    cmds:
+      - uv run pre-commit run --all-files
+
+  # ============================================================
+  # TESTING
+  # ============================================================
+
+  test:
+    desc: Run all tests
+    cmds:
+      - uv run pytest
+
+  test:unit:
+    desc: Run unit tests
+    cmds:
+      - uv run pytest tests/unit -v
+
+  test:integration:
+    desc: Run integration tests
+    cmds:
+      - uv run pytest tests/integration -v
+
+  test:numerical:
+    desc: Run numerical correctness tests
+    cmds:
+      - uv run pytest tests/numerical -v
+
+  test:benchmarks:
+    desc: Run benchmark tests
+    cmds:
+      - uv run pytest tests/benchmarks -v -m benchmark
+
+  test:coverage:
+    desc: Run tests with coverage enforcement
+    cmds:
+      - |
+        uv run pytest \
+          --cov=sequence_models \
+          --cov-branch \
+          --cov-report=term-missing \
+          --cov-report=xml:coverage.xml \
+          --cov-report=html \
+          --cov-fail-under={{.COVERAGE_MIN}}
+
+  # ============================================================
+  # DOCUMENTATION
+  # ============================================================
+
+  docs:serve:
+    desc: Serve project documentation locally
+    cmds:
+      - uv run mkdocs serve
+
+  docs:build:
+    desc: Build project documentation
+    cmds:
+      - uv run mkdocs build --strict
+
+  # ============================================================
+  # PROJECT VALIDATION
+  # ============================================================
+
+  check:
+    desc: Run all development quality checks
+    deps:
+      - format:check
+      - lint
+      - typecheck
+      - test:coverage
+
+  ci:
+    desc: Run complete CI validation
+    deps:
+      - lock
+      - check
+      - docs:build
+
+  # ============================================================
+  # CLEANUP
+  # ============================================================
+
+  clean:
+    desc: Remove Python caches and temporary test artifacts
+    cmds:
+      - |
+        set -eu
+
+        find . -type d \
+          \( -name __pycache__ \
+          -o -name .pytest_cache \
+          -o -name .mypy_cache \
+          -o -name .ruff_cache \
+          -o -name .coverage_cache \
+          -o -name .ipynb_checkpoints \) \
+          -prune -exec rm -rf {} +
+
+        rm -rf .coverage htmlcov coverage.xml
+        rm -rf .mypy_cache .pytest_cache .ruff_cache
+        rm -rf build dist
+
+        echo "Temporary artifacts cleaned."
+
+  clean:outputs:
+    desc: Remove generated experiment outputs (destructive)
+    prompt: This will delete all files inside outputs/. Continue?
+    cmds:
+      - find outputs -type f ! -name .gitkeep -delete

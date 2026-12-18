@@ -1,16 +1,66 @@
-# .pre-commit-config.yaml
+
+# =============================================================================
+# Pre-commit configuration
+# =============================================================================
+
+default_language_version:
+  python: python3.11
+
+# Run hooks in a predictable order.
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.20 # Match this to your pyproject.toml version
+
+  # ---------------------------------------------------------------------------
+  # General file hygiene
+  # ---------------------------------------------------------------------------
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
     hooks:
-      - id: ruff
-        args: [--fix] # Automatically fix linting errors
-      - id: ruff-format # Automatically format code
-  
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.2.0
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=1000"]
+      - id: debug-statements
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  # ---------------------------------------------------------------------------
+  # Local project tools (managed by uv)
+  # ---------------------------------------------------------------------------
+
+  - repo: local
     hooks:
+
+      # Format Python files.
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --locked ruff format
+        language: system
+        types: [python]
+
+      # Lint and automatically fix Python files.
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --locked ruff check --fix
+        language: system
+        types: [python]
+
+      # Static type checking.
       - id: mypy
-        # Optional: ensure mypy runs on all files, not just changed ones
-        args: []
-        additional_dependencies: [pydantic-settings, numpy]
+        name: MyPy
+        entry: uv run --locked mypy .
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Run tests before pushing.
+      - id: pytest
+        name: Pytest
+        entry: uv run --locked pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
